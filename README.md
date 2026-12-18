@@ -53,6 +53,11 @@ re-creating the container against an existing volume re-applies the environment 
 `conf`. The `conf` and `plugins` folders themselves are only seeded when missing, so edits made in the
 volume are kept.
 
+When the volume already has an older version of a bundled plugin (e.g. after upgrading the image), the
+bundled version is added to `MICA_HOME/plugins` at start, with the `site.properties` (and
+`elasticsearch.yml`) of the installed version, so that the search engine settings are kept. A plugin
+that is not installed in the volume (e.g. uninstalled) is not added back.
+
 Environment variables
 ---------------------
 
@@ -74,7 +79,7 @@ Environment variables
 | `AGATE_URL` | | Agate server URL (e.g. `http://agate:8081`). Takes precedence over `AGATE_HOST`. |
 | `AGATE_HOST` | | Agate host, used to build `http://AGATE_HOST:AGATE_PORT`. |
 | `AGATE_PORT` | `8081` | Agate port, with `AGATE_HOST`. |
-| `ELASTICSEARCH_HOST` | | Elasticsearch host. Replaces `localhost` in the search plugin's `site.properties` once the plugin has been installed by Mica. |
+| `ELASTICSEARCH_HOST` | | Elasticsearch host. Replaces `localhost` in the `site.properties` of every installed version of the search plugin, at start and for a few minutes after, to also catch a newer version installed by Mica (which then may need a restart). |
 | `JAVA_OPTS` | `-Xmx2G` | JVM options. Read at every start. |
 
 Without `MONGODB_URI` or `MONGO_HOST`, Mica connects to `localhost:27017/mica`.
@@ -106,7 +111,7 @@ Building
 --------
 
 ```
-make build tag=7.0.0
+make build tag=8.0.0
 make push tag=7.0.0
 ```
 

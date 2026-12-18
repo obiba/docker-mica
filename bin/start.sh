@@ -25,6 +25,22 @@ if [ ! -d $MICA_HOME/plugins ]
 	then
 	mkdir -p $MICA_HOME/plugins
 	cp -r /usr/share/mica2/plugins/* $MICA_HOME/plugins
+else
+	# Upgrade the installed plugins to the bundled versions, keeping their settings
+	for plugin in /usr/share/mica2/plugins/*/; do
+		name=$(basename $plugin)
+		# installed versions of the same plugin (folders are named <plugin>-<version>)
+		installed=$(ls -d $MICA_HOME/plugins/${name%-*}-*/ 2>/dev/null | xargs -r -n1 basename | sort -V | tail -1)
+		# skip a plugin that is not installed (e.g. uninstalled) or not older than the bundled one
+		if [ -n "$installed" ] && [ "$(printf '%s\n' "$installed" "$name" | sort -V | tail -1)" == "$name" ] && [ "$installed" != "$name" ]
+			then
+			echo "Upgrading plugin $installed to $name..."
+			cp -r $plugin $MICA_HOME/plugins/$name
+			for settings in site.properties elasticsearch.yml; do
+				[ -f $MICA_HOME/plugins/$installed/$settings ] && cp $MICA_HOME/plugins/$installed/$settings $MICA_HOME/plugins/$name/$settings
+			done
+		fi
+	done
 fi
 
 # Upgrade configuration
@@ -48,7 +64,8 @@ fi
 # Configure Elasticsearch
 if [ -n "$ELASTICSEARCH_HOST" ]
 then
-	/opt/mica/bin/set_elasticsearch.sh &
+	/opt/mica/bin/set_elasticsearch.sh
+	/opt/mica/bin/set_elasticsearch.sh --watch > /dev/null &
 fi
 
 # Start mica
